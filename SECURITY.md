@@ -65,6 +65,23 @@ Las direcciones `.onion` ya autentican criptográficamente al servidor, así que
 
 ---
 
+## ControlPort de Tor (`new_identity`)
+
+La tool `new_identity` es **opt-in**. Sin `TOR_CONTROL_PORT` el servidor no abre ningún socket de control. Si la activas, esto es lo que cambia:
+
+| Aspecto | Qué hace el servidor |
+|---|---|
+| Superficie | El ControlPort permite a quien lo alcanza controlar tu Tor (cambiar configuración, leer circuitos, apagarlo). Este servidor solo usa `PROTOCOLINFO`, `AUTHENTICATE`, `SIGNAL NEWNYM` y `QUIT`. |
+| Solo loopback | `TOR_CONTROL_PORT` solo acepta `127.0.0.0/8`, `::1` y `localhost`. Otro host se rechaza al cargar la configuración, porque la contraseña y la cookie viajan sin cifrar por el protocolo de control. |
+| Credenciales | La contraseña y la cookie no se escriben en el log de auditoría, en los errores, en `server_status` ni en la salida de `npm run doctor`. La ruta de la cookie tampoco. Solo se lee un archivo de exactamente 32 bytes (el tamaño de una cookie de Tor). |
+| Efecto sobre las sesiones | `NEWNYM` es global: las sesiones con `session_id` también usan circuitos nuevos en sus siguientes conexiones, lo que puede cortar su continuidad. Es lo que pide la llamada; no se impide. |
+| Abuso | Hay un límite local de 10 s entre señales (Tor ignora las más frecuentes), un timeout de 5 s y una sola petición en curso a la vez. |
+| Autenticación | Se soportan cookie, contraseña y sin autenticación (`NULL`). `SAFECOOKIE` no está implementado. |
+
+Recomendación: usa `CookieAuthentication 1` con permisos de lectura solo para tu usuario o el grupo de Tor, en vez de una contraseña en la configuración del cliente.
+
+---
+
 ## Configuración recomendada de Tor
 
 La configuración por defecto funciona. Si quieres más seguridad, añade esto a tu `torrc`:

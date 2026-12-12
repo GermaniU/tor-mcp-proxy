@@ -61,6 +61,7 @@ npm run doctor
 | `extract_links` | — | Lista los enlaces de un HTML; por defecto, solo los `.onion`. |
 | `page_metadata` | — | Resume un HTML: título, encabezados, enlaces, formularios y metadatos. |
 | `server_status` | — | Informa la configuración efectiva (sin credenciales ni rutas), las sesiones activas y si el SOCKS de Tor es alcanzable. No hace peticiones HTTP. |
+| `new_identity` | — | Pide a Tor circuitos nuevos (`SIGNAL NEWNYM`) por su ControlPort. **Desactivada por defecto**: requiere `TOR_CONTROL_PORT`. Solo loopback; Tor ignora señales con menos de 10 s de diferencia. |
 
 Todas las tools declaran [anotaciones MCP](docs/CLIENTS.md#anotaciones-mcp) (`readOnlyHint`, `destructiveHint`, …) para que tu cliente pueda decidir qué aprobar sin preguntar.
 
@@ -114,6 +115,9 @@ Todo es opcional y se configura con variables de entorno. Estas son las más usa
 | `TOR_DOWNLOAD_DIR` | `~/Downloads/tor-mcp-proxy` | El único directorio donde escribe `download_file`. |
 | `TOR_MAX_RETRIES` | `3` | Cuántas veces reintentar con un circuito nuevo. |
 | `TOR_LOG_PATH` | *(desactivado)* | Log de auditoría en formato JSONL. ⚠️ Registra URLs y búsquedas. |
+| `TOR_CONTROL_PORT` | *(vacío = `new_identity` desactivada)* | ControlPort de Tor (`9051` o `host:puerto`) para `new_identity`. Solo loopback. |
+| `TOR_CONTROL_PASSWORD` | *(vacío)* | Contraseña del ControlPort (`HashedControlPassword`), si no usas cookie. |
+| `TOR_CONTROL_COOKIE_PATH` | *(vacío)* | Ruta de la cookie de autenticación; si falta, se usa la que informa Tor. |
 
 La lista completa está en [`docs/INSTALL.md`](docs/INSTALL.md#variables-de-entorno).
 

@@ -177,6 +177,16 @@ No recibe parámetros y no hace ninguna petición HTTP: solo una sonda TCP local
 | `max_retries`, `request_timeout_ms`, `max_response_bytes`, `max_download_bytes` | Límites efectivos. |
 | `active_sessions` | Sesiones de `fetch_page` vigentes. |
 | `audit_log_enabled` | `true` si el log de auditoría está activo. Nunca se muestra la ruta. |
+| `new_identity_enabled` | `true` si `TOR_CONTROL_PORT` está configurado (la tool `new_identity` está activa). Nunca se muestran el puerto, la contraseña ni la cookie. |
+
+### `new_identity`
+
+No recibe parámetros. Envía `SIGNAL NEWNYM` al ControlPort de Tor para que las **conexiones nuevas** usen circuitos nuevos. Está **desactivada por defecto**: sin `TOR_CONTROL_PORT` devuelve `isError: true` con las instrucciones para activarla (ver [`INSTALL.md`](INSTALL.md#activar-new_identity-controlport-de-tor)).
+
+- **Alcance:** NEWNYM es global para todo el proceso de Tor. Las sesiones con `session_id` también cambian de circuito en sus siguientes conexiones, así que una sesión puede perder su continuidad de IP. No se impide: es lo que pide quien llama a la tool.
+- **Rate limit:** Tor ignora NEWNYM si llegan con menos de 10 s de diferencia. Si la última señal exitosa fue hace menos, la tool responde sin contactar a Tor e indica los segundos que faltan.
+- **Errores:** conexión rechazada, timeout (máx. 5 s), credenciales inválidas (`515`) o señal rechazada (`552`) se devuelven como `isError: true` con un mensaje legible. Nunca incluyen la contraseña, la cookie ni su ruta.
+- Después de llamarla, `check_exit_ip` permite verificar el nuevo nodo de salida (Tor puede tardar unos segundos en aplicarlo).
 
 ### Anotaciones MCP
 
@@ -191,6 +201,7 @@ Cada tool declara anotaciones para que el cliente decida qué puede aprobar sin 
 | `extract_links` | sí | — | sí | no |
 | `page_metadata` | sí | — | sí | no |
 | `server_status` | sí | — | sí | no |
+| `new_identity` | no | no | no | no |
 
 ---
 

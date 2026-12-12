@@ -19,6 +19,8 @@ Todos los cambios relevantes de este proyecto se documentan aquí. El formato se
 - `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md` y `CLAUDE.md` están ahora en español.
 
 ### Added
+- Nueva tool `new_identity` (opt-in): envía `SIGNAL NEWNYM` al ControlPort de Tor para que las conexiones nuevas, incluidas las de sesiones con `session_id`, usen circuitos nuevos. Desactivada por defecto; requiere `TOR_CONTROL_PORT` (y opcionalmente `TOR_CONTROL_PASSWORD` / `TOR_CONTROL_COOKIE_PATH`). Cliente propio del protocolo de control con `node:net` (sin dependencias), solo loopback (cualquier otro host se rechaza al cargar la configuración), timeout ≤ 5 s y límite local de 10 s entre señales. Soporta cookie, contraseña y `NULL`; los errores y el log de auditoría nunca incluyen credenciales ni la ruta de la cookie. Ver `SECURITY.md`.
+- `server_status` incluye `new_identity_enabled` (booleano; nunca el puerto ni las credenciales). `npm run doctor` muestra el estado del ControlPort.
 - Anotaciones MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) en las 7 tools. `fetch_page` es `destructiveHint: true` porque acepta POST/PUT/PATCH. Tabla en `docs/CLIENTS.md#anotaciones-mcp`.
 - Nueva tool `server_status`: configuración efectiva saneada (SOCKS sin credenciales, límites, sesiones activas y si el log de auditoría está activo, sin su ruta) y sonda TCP local al SOCKS (≤ 3 s). No hace peticiones HTTP.
 - `structuredContent` y `outputSchema` en `check_exit_ip` y `server_status`; el texto se mantiene para clientes sin soporte.
