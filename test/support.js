@@ -45,7 +45,7 @@ export function redirect(response, status, location, headers = {}) {
 
 // A full feature context (same wiring as production) whose circuits skip Tor
 // and whose destination check allows the local test server.
-export async function createTestContext({ downloadsDirectory, env = {}, probeSocks = async () => true } = {}) {
+export async function createTestContext({ downloadsDirectory, env = {}, probeSocks = async () => true, control } = {}) {
   const { loadConfig } = await import("../lib/app/config.js");
   const { createContext } = await import("../lib/app/server.js");
   const config = loadConfig({ TOR_MAX_RETRIES: "2", ...env });
@@ -60,6 +60,13 @@ export async function createTestContext({ downloadsDirectory, env = {}, probeSoc
       validate: allowAll,
       auditLog: () => {},
       probeSocks,
+      // Never reach a real ControlPort from tests, even when env enables one.
+      control: control ?? {
+        enabled: config.control !== null,
+        signalNewnym: async () => {
+          throw new Error("test attempted to contact a real Tor ControlPort");
+        }
+      },
       ...(downloadsDirectory && { downloads: { directory: downloadsDirectory, maxBytes: 1_024 } })
     }
   );

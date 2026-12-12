@@ -29,9 +29,23 @@ test("server_status reports the effective configuration", async () => {
     max_response_bytes: 1_048_576,
     max_download_bytes: 10_485_760,
     active_sessions: 2,
-    audit_log_enabled: false
+    audit_log_enabled: false,
+    new_identity_enabled: false
   });
   assert.match(text(result), /SOCKS: 127\.0\.0\.1:9050 \(reachable\)/);
+});
+
+test("server_status shows new_identity as enabled without exposing the ControlPort settings", async () => {
+  const { context } = await createTestContext({
+    env: { TOR_CONTROL_PORT: "127.0.0.1:19051", TOR_CONTROL_PASSWORD: "hunter2-control", TOR_CONTROL_COOKIE_PATH: "/secret/run/cookie" }
+  });
+
+  const result = await serverStatusTool.handler({}, context);
+  assert.equal(result.structuredContent.new_identity_enabled, true);
+  const everything = JSON.stringify(result);
+  for (const secret of ["hunter2-control", "/secret/run", "19051"]) {
+    assert.ok(!everything.includes(secret), `leaked ${secret}`);
+  }
 });
 
 test("server_status never leaks SOCKS credentials or the audit log path", async () => {
