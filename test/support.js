@@ -44,7 +44,7 @@ export function redirect(response, status, location, headers = {}) {
 
 // A full feature context (same wiring as production) whose circuits skip Tor
 // and whose destination check allows the local test server.
-export async function createTestContext({ downloadsDirectory, env = {} } = {}) {
+export async function createTestContext({ downloadsDirectory, env = {}, probeSocks = async () => true } = {}) {
   const { loadConfig } = await import("../lib/app/config.js");
   const { createContext } = await import("../lib/app/server.js");
   const config = loadConfig({ TOR_MAX_RETRIES: "2", ...env });
@@ -58,6 +58,7 @@ export async function createTestContext({ downloadsDirectory, env = {} } = {}) {
       newCircuit,
       validate: allowAll,
       auditLog: () => {},
+      probeSocks,
       ...(downloadsDirectory && { downloads: { directory: downloadsDirectory, maxBytes: 1_024 } })
     }
   );

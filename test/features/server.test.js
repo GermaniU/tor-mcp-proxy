@@ -28,7 +28,8 @@ test("all tools are registered", async () => {
     "extract_links",
     "fetch_page",
     "page_metadata",
-    "search_onion"
+    "search_onion",
+    "server_status"
   ]);
 });
 
@@ -38,7 +39,8 @@ const ANNOTATIONS = {
   search_onion: { readOnlyHint: true, openWorldHint: true, idempotentHint: false },
   download_file: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   extract_links: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
-  page_metadata: { readOnlyHint: true, openWorldHint: false, idempotentHint: true }
+  page_metadata: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+  server_status: { readOnlyHint: true, openWorldHint: false, idempotentHint: true }
 };
 
 test("every tool declares honest MCP annotations (tools/list)", async () => {
