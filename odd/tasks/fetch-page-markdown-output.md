@@ -49,4 +49,4 @@ python3 ~/.hermes/skills/software-development/odd-protocol/scripts/odd_check.py 
 - Smoke real por Tor (stdio, `index.js`): `format: "markdown"` sobre check.torproject.org devuelve Markdown con enlaces absolutos; `raw: true` + `format: "markdown"` → `isError` de validación.
 - Decisiones propias dentro del contrato: respuestas no HTML (JSON, texto plano) se devuelven sin convertir; si `main` (o `article`) queda vacío se pasa al siguiente candidato; varios `article` de primer nivel se renderizan todos; enlaces solo `#fragmento` salen como texto plano; solo se enlazan `http(s):` y `mailto:`.
 - No probado: fetch real a un `.onion` con `format: "markdown"` (solo la resolución de URL base `.onion` en unitario); páginas reales grandes más allá de check.torproject.org; CI remota de GitHub.
-- Limitación conocida (decisión cerrada del contrato): `header` se descarta incluso dentro de `article`/`main`, por lo que un `h1` que viva en un `<header>` no aparece.
+- Limitación conocida (decisión cerrada del contrato): `header` se descarta incluso dentro de `article`/`main`, por lo que un `h1` que viva en un elemento `header` no aparece.
