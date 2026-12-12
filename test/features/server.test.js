@@ -32,6 +32,23 @@ test("all tools are registered", async () => {
   ]);
 });
 
+const ANNOTATIONS = {
+  fetch_page: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  check_exit_ip: { readOnlyHint: true, openWorldHint: true, idempotentHint: false },
+  search_onion: { readOnlyHint: true, openWorldHint: true, idempotentHint: false },
+  download_file: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  extract_links: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+  page_metadata: { readOnlyHint: true, openWorldHint: false, idempotentHint: true }
+};
+
+test("every tool declares honest MCP annotations (tools/list)", async () => {
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, Object.keys(ANNOTATIONS).length);
+  for (const tool of tools) {
+    assert.deepEqual(tool.annotations, ANNOTATIONS[tool.name], `annotations of ${tool.name}`);
+  }
+});
+
 test("fetch_page refuses private destinations before touching the network", async () => {
   const result = await call("fetch_page", { url: "http://127.0.0.1:9050/" });
   assert.equal(result.isError, true);
