@@ -56,7 +56,7 @@ The output is in Spanish.
 
 | Tool | Network | What it does |
 |---|---|---|
-| `fetch_page` | Tor | Fetches an HTTP(S) or `.onion` page and returns its text or raw HTML. Supports GET, POST, PUT and PATCH, and sessions via `session_id` (same circuit and cookies). |
+| `fetch_page` | Tor | Fetches an HTTP(S) or `.onion` page and returns its text, the main content as Markdown (`format: "markdown"`) or the raw HTML (`format: "html"`, or `raw: true`). Supports GET, POST, PUT and PATCH, and sessions via `session_id` (same circuit and cookies). |
 | `check_exit_ip` | Tor | Shows the IP that sites see (the exit node's IP) and **confirms it is a Tor exit** via check.torproject.org. If traffic is not exiting through Tor, it returns an error. |
 | `search_onion` | Tor | Searches DuckDuckGo through its `.onion` service, so the search never leaves Tor. |
 | `download_file` | Tor | Saves a document, image or archive into the download directory. Never overwrites a file. |
@@ -210,7 +210,7 @@ npm test           # unit + integration + MCP protocol tests, ~2 s, offline
 - The Tor network is slow, or the circuit is bad. Retry, or raise `TOR_REQUEST_TIMEOUT_MS` (up to 120000).
 
 **The page returns very little text**
-- The page is probably rendered with JavaScript in the browser. Try `raw: true` to see the actual HTML, or look for a version of the site that works without JavaScript.
+- The page is probably rendered with JavaScript in the browser. Try `format: "html"` (or `raw: true`) to see the actual HTML, or look for a version of the site that works without JavaScript.
 
 **`download_file` says `A file already exists`**
 - This is intentional: files are never overwritten. Use a different `output_path`.

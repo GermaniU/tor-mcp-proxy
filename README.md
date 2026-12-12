@@ -54,7 +54,7 @@ npm run doctor
 
 | Tool | Red | Para qué |
 |---|---|---|
-| `fetch_page` | Tor | Descarga una página (HTTP(S) o `.onion`) y devuelve su texto o el HTML crudo. Acepta GET, POST, PUT y PATCH, y sesiones con `session_id` (mismo circuito y cookies). |
+| `fetch_page` | Tor | Descarga una página (HTTP(S) o `.onion`) y devuelve su texto, el contenido principal en Markdown (`format: "markdown"`) o el HTML crudo (`format: "html"`, o `raw: true`). Acepta GET, POST, PUT y PATCH, y sesiones con `session_id` (mismo circuito y cookies). |
 | `check_exit_ip` | Tor | Muestra la IP que ven los sitios (la del nodo de salida) y **confirma que es de Tor** con check.torproject.org. Si el tráfico no sale por Tor, devuelve un error. |
 | `search_onion` | Tor | Busca en DuckDuckGo a través de su servicio `.onion`, sin salir de Tor. |
 | `download_file` | Tor | Guarda un documento, imagen o archivo comprimido en el directorio de descargas. Nunca sobrescribe archivos. |
@@ -208,7 +208,7 @@ npm test           # unit + integración + protocolo MCP, ~2 s, sin red
 - La red Tor está lenta o el circuito es malo. Reintenta, o sube `TOR_REQUEST_TIMEOUT_MS` (máximo 120000).
 
 **La página devuelve muy poco texto**
-- Seguramente se construye con JavaScript en el navegador. Prueba con `raw: true` para ver el HTML real, o busca una versión sin JS del sitio.
+- Seguramente se construye con JavaScript en el navegador. Prueba con `format: "html"` (o `raw: true`) para ver el HTML real, o busca una versión sin JS del sitio.
 
 **`download_file` dice `A file already exists`**
 - Es intencional: nunca se sobrescribe un archivo. Usa otro `output_path`.
