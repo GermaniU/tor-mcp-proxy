@@ -41,8 +41,18 @@ before(async () => {
       case "/big.pdf":
         response.writeHead(200, { "content-type": "application/pdf" });
         return response.end(Buffer.alloc(4_096));
-      case "/ip":
-        return sendJson(response, 200, { ip: "203.0.113.7" });
+      case "/tor-ok":
+        return sendJson(response, 200, { IsTor: true, IP: "185.220.101.20" });
+      case "/tor-not":
+        return sendJson(response, 200, { IsTor: false, IP: "198.51.100.9" });
+      case "/tor-bad-json":
+        response.writeHead(200, { "content-type": "application/json" });
+        return response.end("not json");
+      case "/tor-bad-shape":
+        return sendJson(response, 200, { IsTor: "yes", IP: "nope" });
+      case "/tor-flaky":
+        if (hits.get(path) <= 2) return response.writeHead(403).end();
+        return sendJson(response, 200, { IsTor: true, IP: "185.220.101.20" });
       case "/search":
         response.writeHead(200, { "content-type": "text/html" });
         return response.end(
@@ -118,10 +128,38 @@ test("download_file saves allowed files and enforces the size limit", async () =
   assert.match(text(html), /not allowed/);
 });
 
-test("check_exit_ip parses the IP service response", async () => {
+test("check_exit_ip confirms Tor and returns structured output", async () => {
   const { context } = await createTestContext();
-  const result = await checkExitIp({}, context, { endpoint: server.url("/ip") });
-  assert.equal(text(result), "Exit IP: 203.0.113.7");
+  const result = await checkExitIp({}, context, { endpoint: server.url("/tor-ok") });
+  assert.equal(text(result), "Exit IP: 185.220.101.20 (Tor confirmed)");
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(result.structuredContent, { ip: "185.220.101.20", is_tor: true });
+});
+
+test("check_exit_ip fails closed when the traffic does NOT exit through Tor", async () => {
+  const { context } = await createTestContext();
+  const result = await checkExitIp({}, context, { endpoint: server.url("/tor-not") });
+  assert.equal(result.isError, true);
+  assert.match(text(result), /NOT exiting through Tor/);
+  assert.equal(result.structuredContent, undefined);
+});
+
+test("check_exit_ip keeps reporting invalid or malformed responses", async () => {
+  const { context } = await createTestContext();
+  const badJson = await checkExitIp({}, context, { endpoint: server.url("/tor-bad-json") });
+  assert.equal(badJson.isError, true);
+  assert.match(text(badJson), /invalid JSON/);
+
+  const badShape = await checkExitIp({}, context, { endpoint: server.url("/tor-bad-shape") });
+  assert.equal(badShape.isError, true);
+  assert.match(text(badShape), /invalid response/);
+});
+
+test("check_exit_ip retries blocked statuses on a fresh circuit", async () => {
+  const { context, circuitsCreated } = await createTestContext();
+  const result = await checkExitIp({}, context, { endpoint: server.url("/tor-flaky") });
+  assert.equal(text(result), "Exit IP: 185.220.101.20 (Tor confirmed)");
+  assert.equal(circuitsCreated(), 3);
 });
 
 test("search_onion posts the query and formats results", async () => {
