@@ -7,7 +7,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const ONION = "duckduckgogg42xjoc72x3sjasowoarfbgcmvfimaftt6twagswzczad.onion";
 
 const checks = [
-  ["check_exit_ip", {}, /^Exit IP: /],
+  ["check_exit_ip", {}, /^Exit IP: .+ \(Tor confirmed\)$/],
+  ["server_status", {}, /SOCKS: .+ \(reachable\)/],
   ["fetch_page", { url: "https://check.torproject.org/" }, /Congratulations|Felicidades/i],
   ["fetch_page", { url: `https://${ONION}/` }, /DuckDuckGo/i],
   ["search_onion", { query: "tor project", limit: 3 }, /result\(s\)|No results/]

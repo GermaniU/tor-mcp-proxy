@@ -122,7 +122,12 @@ Descarga una página por Tor y devuelve su texto limpio, o el HTML crudo.
 
 ### `check_exit_ip`
 
-No recibe parámetros. Devuelve `Exit IP: x.x.x.x`, la IP del nodo de salida de un circuito nuevo.
+No recibe parámetros. Consulta `https://check.torproject.org/api/ip` por un circuito nuevo y confirma que la salida es de Tor.
+
+- **Salida normal:** `Exit IP: x.x.x.x (Tor confirmed)`, más `structuredContent` con `{ "ip": "x.x.x.x", "is_tor": true }`.
+- **Si el tráfico NO sale por Tor** (`IsTor: false`): devuelve `isError: true` con un aviso explícito. Nunca se presenta como éxito.
+- No compara con tu IP real, porque eso exigiría tráfico directo fuera de Tor.
+- Mantiene los reintentos ante 403, 429 y 5xx con un circuito nuevo.
 
 ### `search_onion`
 
@@ -158,6 +163,34 @@ Busca en el servicio `.onion` oficial de DuckDuckGo, así que la búsqueda nunca
 |---|---|---|
 | `html` | string | HTML a analizar. |
 | `url` | string | URL de la página (opcional). Sirve para clasificar los enlaces en internos o externos. |
+
+### `server_status`
+
+No recibe parámetros y no hace ninguna petición HTTP: solo una sonda TCP local al puerto SOCKS (máximo 3 segundos). Devuelve texto y `structuredContent` con:
+
+| Campo | Descripción |
+|---|---|
+| `version` | Versión del servidor. |
+| `socks` | `host:puerto` del SOCKS de Tor, **sin usuario ni contraseña** aunque `TOR_SOCKS5` los incluya. |
+| `socks_reachable` | `true` si el puerto SOCKS acepta conexiones TCP. |
+| `rotate_identity` | Valor efectivo de `TOR_ROTATE_IDENTITY`. |
+| `max_retries`, `request_timeout_ms`, `max_response_bytes`, `max_download_bytes` | Límites efectivos. |
+| `active_sessions` | Sesiones de `fetch_page` vigentes. |
+| `audit_log_enabled` | `true` si el log de auditoría está activo. Nunca se muestra la ruta. |
+
+### Anotaciones MCP
+
+Cada tool declara anotaciones para que el cliente decida qué puede aprobar sin preguntar:
+
+| Tool | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `fetch_page` | no | **sí** (acepta POST/PUT/PATCH) | no | sí |
+| `check_exit_ip` | sí | — | no | sí |
+| `search_onion` | sí | — | no | sí |
+| `download_file` | no | no | no | sí |
+| `extract_links` | sí | — | sí | no |
+| `page_metadata` | sí | — | sí | no |
+| `server_status` | sí | — | sí | no |
 
 ---
 

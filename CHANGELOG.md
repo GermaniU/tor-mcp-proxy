@@ -10,12 +10,18 @@ Todos los cambios relevantes de este proyecto se documentan aquí. El formato se
 - Versión mínima de Node.js: 22.23.4, 24.22.1 o 26.12.1. Las anteriores confían en `emSign ECC Root CA - G3` y no bloquean las claves de las intermedias eMudhra comprometidas, así que un nodo de salida de Tor podría suplantar sitios HTTPS. El servidor se niega a arrancar en un runtime sin corregir: escribe el motivo en stderr, termina con código 1 y deja stdout limpio. `npm run doctor` y la suite de tests también lo verifican. La CI prueba 22.23.4, 24.22.1, 26.12.1 y el último 24.x con `check-latest`.
 - Dependencias transitivas corregidas en el lockfile: `body-parser` 2.4.0 (GHSA-27r3-jxmh-p828), `fast-uri` 3.1.9 y `qs` 6.16.1. `undici` sube a `^8.12.3` (GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472, GHSA-xjj6-f33q-929c). Los overrides de `proxy-addr` e `ip-address` y su condición de retiro están en `SECURITY.md`.
 
+### Changed
+- `check_exit_ip` consulta `https://check.torproject.org/api/ip` (antes api.ipify.org) y confirma que la salida es Tor: `Exit IP: x.x.x.x (Tor confirmed)`. Si `IsTor` es `false`, devuelve `isError: true` (fail-closed). No compara con la IP real, así que no hay tráfico fuera de Tor. `npm run smoke` verifica ambas tools.
+
 ### Documentación y estructura alineadas con mcp-memory
 - El README principal está ahora en español, con espejo en inglés en `README.en.md`.
 - Nuevos `docs/INSTALL.md` (instalación por sistema operativo y todas las variables) y `docs/CLIENTS.md` (configuración por cliente y referencia de las tools).
 - `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md` y `CLAUDE.md` están ahora en español.
 
 ### Added
+- Anotaciones MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) en las 7 tools. `fetch_page` es `destructiveHint: true` porque acepta POST/PUT/PATCH. Tabla en `docs/CLIENTS.md#anotaciones-mcp`.
+- Nueva tool `server_status`: configuración efectiva saneada (SOCKS sin credenciales, límites, sesiones activas y si el log de auditoría está activo, sin su ruta) y sonda TCP local al SOCKS (≤ 3 s). No hace peticiones HTTP.
+- `structuredContent` y `outputSchema` en `check_exit_ip` y `server_status`; el texto se mantiene para clientes sin soporte.
 - `npm run doctor`: diagnóstico del entorno. Verifica Node.js, el directorio de descargas, que Tor escuche, que el tráfico salga realmente por Tor y que cada llamada use un circuito distinto.
 - `npm run smoke`: prueba de punta a punta contra Tor real, con el servidor arrancado por stdio.
 - `npm run lint` con ESLint, que se ejecuta en la CI como job previo a los tests.
