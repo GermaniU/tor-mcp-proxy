@@ -8,8 +8,18 @@ import { after, before, test } from "node:test";
 import { checkExitIp } from "../../lib/features/check-exit-ip/index.js";
 import { downloadFile } from "../../lib/features/download-file/index.js";
 import { fetchPage } from "../../lib/features/fetch-page/index.js";
+import { htmlToText } from "../../lib/shared/html/text.js";
+import { MAX_OUTPUT_CHARACTERS } from "../../lib/shared/mcp/results.js";
 import { searchOnion } from "../../lib/features/search-onion/index.js";
 import { createTestContext, redirect, sendJson, startServer } from "../support.js";
+
+// A documentation page served after a redirect: relative links must resolve
+// against /md/docs/page, not against the requested /md/start.
+const MD_PAGE =
+  "<html><head><title>Docs</title></head><body><nav><a href='/menu'>Menu</a></nav>" +
+  "<main><h1>Guide</h1><p>See <a href='../other'>other</a> and <a href='javascript:void(0)'>nothing</a>.</p>" +
+  "<img alt='Logo' src='/logo.png'><pre><code class='language-js'>const a = 1;</code></pre></main>" +
+  "<footer>bye</footer></body></html>";
 
 let server;
 let hits = new Map();
@@ -58,6 +68,22 @@ before(async () => {
         return response.end(
           `<h2 class="result__title"><a href="https://a.example/">A</a></h2><a class="result__snippet">q=${new URLSearchParams(request.bodyText).get("q")}</a>`
         );
+      case "/md/start":
+        return redirect(response, 302, "/md/docs/page");
+      case "/md/docs/page":
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return response.end(MD_PAGE);
+      case "/md/login":
+        return redirect(response, 303, "/md/me", { "set-cookie": "sid=md; Path=/" });
+      case "/md/me":
+        response.writeHead(200, { "content-type": "text/html" });
+        return response.end(`<nav>menu</nav><main><h1>Me</h1><p>cookie=${request.headers.cookie ?? "none"}</p></main>`);
+      case "/md/huge":
+        response.writeHead(200, { "content-type": "text/html" });
+        return response.end(`<main>${"<p>lorem ipsum dolor sit amet</p>".repeat(5_000)}</main>`);
+      case "/md/json":
+        response.writeHead(200, { "content-type": "application/json" });
+        return response.end('{\n  "a": [1,   2]\n}');
       default:
         response.writeHead(404).end();
     }
@@ -72,6 +98,66 @@ test("fetch_page returns readable text", async () => {
   const { context } = await createTestContext();
   const result = await fetchPage({ url: server.url("/page") }, context);
   assert.equal(text(result), "Hello\n\nWorld");
+});
+
+test("fetch_page defaults to text and format text/raw keep the exact previous output", async () => {
+  const { context } = await createTestContext();
+  const expected = htmlToText(MD_PAGE);
+
+  assert.equal(text(await fetchPage({ url: server.url("/md/docs/page") }, context)), expected);
+  assert.equal(text(await fetchPage({ url: server.url("/md/docs/page"), format: "text" }, context)), expected);
+  assert.equal(text(await fetchPage({ url: server.url("/md/docs/page"), raw: true }, context)), MD_PAGE);
+  assert.equal(text(await fetchPage({ url: server.url("/md/docs/page"), format: "html" }, context)), MD_PAGE);
+  assert.equal(text(await fetchPage({ url: server.url("/md/docs/page"), raw: true, format: "html" }, context)), MD_PAGE);
+});
+
+test("fetch_page format markdown returns the main content with links resolved against the final URL", async () => {
+  const { context } = await createTestContext();
+  const result = await fetchPage({ url: server.url("/md/start"), format: "markdown" }, context);
+  const origin = `http://127.0.0.1:${server.port}`;
+
+  assert.equal(
+    text(result),
+    `# Guide\n\nSee [other](${origin}/md/other) and nothing.\n\n![Logo](${origin}/logo.png)\n\n\`\`\`js\nconst a = 1;\n\`\`\``
+  );
+  assert.notEqual(result.isError, true);
+});
+
+test("fetch_page format markdown works inside sessions (cookies, redirects)", async () => {
+  const { context } = await createTestContext();
+  const login = await fetchPage(
+    { url: server.url("/md/login"), method: "POST", body: "u=1", content_type: "application/x-www-form-urlencoded", session_id: "md", format: "markdown" },
+    context
+  );
+  assert.equal(text(login), "# Me\n\ncookie=sid=md");
+
+  const anonymous = await fetchPage({ url: server.url("/md/me"), format: "markdown" }, context);
+  assert.equal(text(anonymous), "# Me\n\ncookie=none");
+});
+
+test("fetch_page format markdown leaves non-HTML text (JSON) untouched", async () => {
+  const { context } = await createTestContext();
+  const result = await fetchPage({ url: server.url("/md/json"), format: "markdown" }, context);
+  assert.equal(text(result), '{\n  "a": [1,   2]\n}');
+});
+
+test("fetch_page format markdown respects the output cap and the response byte limit", async () => {
+  const { context } = await createTestContext();
+  const huge = await fetchPage({ url: server.url("/md/huge"), format: "markdown" }, context);
+  assert.equal(text(huge).length, MAX_OUTPUT_CHARACTERS);
+
+  const { context: small } = await createTestContext({ env: { TOR_MAX_RESPONSE_BYTES: "1024" } });
+  const tooBig = await fetchPage({ url: server.url("/md/huge"), format: "markdown" }, small);
+  assert.equal(tooBig.isError, true);
+  assert.match(text(tooBig), /1,024 byte limit|exceeds/);
+});
+
+test("fetch_page format markdown still reports HTTP errors and binary content", async () => {
+  const { context } = await createTestContext();
+  const blocked = await fetchPage({ url: server.url("/always-blocked"), format: "markdown" }, context);
+  assert.match(text(blocked), /HTTP 403/);
+  const binary = await fetchPage({ url: server.url("/image"), format: "markdown" }, context);
+  assert.match(text(binary), /non-text content type/);
 });
 
 test("fetch_page retries a blocked response on new circuits", async () => {

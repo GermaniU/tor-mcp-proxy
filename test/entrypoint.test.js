@@ -62,7 +62,7 @@ test("entrypoint serves MCP over stdio on an accepted runtime", async () => {
   const { code, stdout, stderr } = await runEntrypoint();
   const replies = parse(stdout);
   assert.equal(replies.find((m) => m.id === 1)?.result?.serverInfo?.name, "tor-mcp-proxy", `stdout: ${stdout}\nstderr: ${stderr}`);
-  assert.equal(replies.find((m) => m.id === 2)?.result?.tools?.length, 7, stdout);
+  assert.equal(replies.find((m) => m.id === 2)?.result?.tools?.length, 8, stdout);
   assert.doesNotMatch(stderr, /refusing to start/);
   assert.equal(code, 0, stderr);
 });

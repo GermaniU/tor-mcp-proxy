@@ -18,6 +18,18 @@ test("fetch_page: GET needs only a URL and rejects unknown fields", () => {
   bad(fetchPageTool, { url: "https://example.com", body: "x" });
 });
 
+test("fetch_page: format is text|markdown|html and raw:true is only an alias of html", () => {
+  for (const format of ["text", "markdown", "html"]) ok(fetchPageTool, { url: "https://example.com", format });
+  ok(fetchPageTool, { url: "https://example.com", raw: true, format: "html" });
+  ok(fetchPageTool, { url: "https://example.com", raw: false, format: "markdown" });
+  bad(fetchPageTool, { url: "https://example.com", format: "pdf" });
+  bad(fetchPageTool, { url: "https://example.com", raw: true, format: "markdown" });
+  bad(fetchPageTool, { url: "https://example.com", raw: true, format: "text" });
+
+  const contradiction = fetchPageTool.schema.safeParse({ url: "https://example.com", raw: true, format: "markdown" });
+  assert.match(contradiction.error.issues[0].message, /raw.*html/);
+});
+
 test("fetch_page: POST/PUT/PATCH need a body and an allowed content_type", () => {
   ok(fetchPageTool, { url: "https://example.com", method: "POST", body: "a=1", content_type: "application/x-www-form-urlencoded" });
   ok(fetchPageTool, { url: "https://example.com", method: "PUT", body: "", content_type: "application/json; charset=utf-8" });
