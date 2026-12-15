@@ -54,13 +54,14 @@ npm run doctor
 
 | Tool | Red | Para qué |
 |---|---|---|
-| `fetch_page` | Tor | Descarga una página (HTTP(S) o `.onion`) y devuelve su texto o el HTML crudo. Acepta GET, POST, PUT y PATCH, y sesiones con `session_id` (mismo circuito y cookies). |
+| `fetch_page` | Tor | Descarga una página (HTTP(S) o `.onion`) y devuelve su texto, el contenido principal en Markdown (`format: "markdown"`) o el HTML crudo (`format: "html"`, o `raw: true`). Acepta GET, POST, PUT y PATCH, y sesiones con `session_id` (mismo circuito y cookies). |
 | `check_exit_ip` | Tor | Muestra la IP que ven los sitios (la del nodo de salida) y **confirma que es de Tor** con check.torproject.org. Si el tráfico no sale por Tor, devuelve un error. |
 | `search_onion` | Tor | Busca en DuckDuckGo a través de su servicio `.onion`, sin salir de Tor. |
 | `download_file` | Tor | Guarda un documento, imagen o archivo comprimido en el directorio de descargas. Nunca sobrescribe archivos. |
 | `extract_links` | — | Lista los enlaces de un HTML; por defecto, solo los `.onion`. |
 | `page_metadata` | — | Resume un HTML: título, encabezados, enlaces, formularios y metadatos. |
 | `server_status` | — | Informa la configuración efectiva (sin credenciales ni rutas), las sesiones activas y si el SOCKS de Tor es alcanzable. No hace peticiones HTTP. |
+| `new_identity` | — | Pide a Tor circuitos nuevos (`SIGNAL NEWNYM`) por su ControlPort. **Desactivada por defecto**: requiere `TOR_CONTROL_PORT`. Solo loopback; Tor ignora señales con menos de 10 s de diferencia. |
 
 Todas las tools declaran [anotaciones MCP](docs/CLIENTS.md#anotaciones-mcp) (`readOnlyHint`, `destructiveHint`, …) para que tu cliente pueda decidir qué aprobar sin preguntar.
 
@@ -114,6 +115,9 @@ Todo es opcional y se configura con variables de entorno. Estas son las más usa
 | `TOR_DOWNLOAD_DIR` | `~/Downloads/tor-mcp-proxy` | El único directorio donde escribe `download_file`. |
 | `TOR_MAX_RETRIES` | `3` | Cuántas veces reintentar con un circuito nuevo. |
 | `TOR_LOG_PATH` | *(desactivado)* | Log de auditoría en formato JSONL. ⚠️ Registra URLs y búsquedas. |
+| `TOR_CONTROL_PORT` | *(vacío = `new_identity` desactivada)* | ControlPort de Tor (`9051` o `host:puerto`) para `new_identity`. Solo loopback. |
+| `TOR_CONTROL_PASSWORD` | *(vacío)* | Contraseña del ControlPort (`HashedControlPassword`), si no usas cookie. |
+| `TOR_CONTROL_COOKIE_PATH` | *(vacío)* | Ruta de la cookie de autenticación; si falta, se usa la que informa Tor. |
 
 La lista completa está en [`docs/INSTALL.md`](docs/INSTALL.md#variables-de-entorno).
 
@@ -204,7 +208,7 @@ npm test           # unit + integración + protocolo MCP, ~2 s, sin red
 - La red Tor está lenta o el circuito es malo. Reintenta, o sube `TOR_REQUEST_TIMEOUT_MS` (máximo 120000).
 
 **La página devuelve muy poco texto**
-- Seguramente se construye con JavaScript en el navegador. Prueba con `raw: true` para ver el HTML real, o busca una versión sin JS del sitio.
+- Seguramente se construye con JavaScript en el navegador. Prueba con `format: "html"` (o `raw: true`) para ver el HTML real, o busca una versión sin JS del sitio.
 
 **`download_file` dice `A file already exists`**
 - Es intencional: nunca se sobrescribe un archivo. Usa otro `output_path`.

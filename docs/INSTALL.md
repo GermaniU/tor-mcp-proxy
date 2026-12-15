@@ -91,6 +91,27 @@ Todas son opcionales. Se pasan en la configuración de tu cliente MCP, normalmen
 | `TOR_DOWNLOAD_DIR` | `~/Downloads/tor-mcp-proxy` | El único directorio donde `download_file` puede escribir. |
 | `TOR_USER_AGENT` | Tor Browser (Firefox 140 ESR) | Cabecera `User-Agent` de todas las peticiones. Cambiarla te hace destacar entre los usuarios de Tor. |
 | `TOR_LOG_PATH` | *(desactivado)* | Ruta de un log de auditoría JSONL, creado con permisos `0600`. ⚠️ Registra URLs y búsquedas. |
+| `TOR_CONTROL_PORT` | *(vacío)* | ControlPort de Tor para la tool `new_identity`: `9051` o `host:puerto` (host por defecto `127.0.0.1`). Vacío = tool desactivada. **Solo loopback** (`127.0.0.0/8`, `::1`, `localhost`); cualquier otro host se rechaza al arrancar. |
+| `TOR_CONTROL_PASSWORD` | *(vacío)* | Contraseña del ControlPort, si Tor usa `HashedControlPassword`. Se envía solo a loopback; nunca se registra. |
+| `TOR_CONTROL_COOKIE_PATH` | *(vacío)* | Ruta de la cookie de autenticación (`control.authcookie`). Si falta, se usa la ruta que Tor informa en `PROTOCOLINFO`. |
+
+### Activar `new_identity` (ControlPort de Tor)
+
+`new_identity` está desactivada por defecto. Para activarla:
+
+1. Añade esto a tu `torrc` y reinicia Tor:
+
+   ```
+   ControlPort 127.0.0.1:9051
+   CookieAuthentication 1
+   CookieAuthFileGroupReadable 1
+   ```
+
+   En Debian/Ubuntu, el usuario que ejecuta el servidor MCP debe poder leer `/run/tor/control.authcookie` (por ejemplo, estando en el grupo `debian-tor`). Como alternativa, usa `HashedControlPassword` (genera el hash con `tor --hash-password`) y define `TOR_CONTROL_PASSWORD`.
+2. Define `TOR_CONTROL_PORT=9051` en el bloque `env` de tu cliente MCP (y `TOR_CONTROL_PASSWORD` o `TOR_CONTROL_COOKIE_PATH` si hacen falta).
+3. Comprueba con `server_status`: debe mostrar `new_identity_enabled: true`.
+
+⚠️ No expongas el ControlPort fuera de loopback: quien lo alcance controla tu Tor. El servidor rechaza hosts que no sean loopback. Más en [`SECURITY.md`](../SECURITY.md#controlport-de-tor-new_identity).
 
 ---
 

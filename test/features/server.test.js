@@ -27,6 +27,7 @@ test("all tools are registered", async () => {
     "download_file",
     "extract_links",
     "fetch_page",
+    "new_identity",
     "page_metadata",
     "search_onion",
     "server_status"
@@ -40,7 +41,8 @@ const ANNOTATIONS = {
   download_file: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   extract_links: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
   page_metadata: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
-  server_status: { readOnlyHint: true, openWorldHint: false, idempotentHint: true }
+  server_status: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+  new_identity: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
 };
 
 test("every tool declares honest MCP annotations (tools/list)", async () => {
@@ -61,6 +63,16 @@ test("fetch_page reports schema errors clearly", async () => {
   const result = await call("fetch_page", { url: "https://example.com", method: "POST" });
   assert.equal(result.isError, true);
   assert.match(text(result), /body/);
+});
+
+test("fetch_page advertises format in its input schema and rejects raw with a conflicting format", async () => {
+  const { tools } = await client.listTools();
+  const fetchPage = tools.find((tool) => tool.name === "fetch_page");
+  assert.deepEqual(fetchPage.inputSchema.properties.format.enum, ["text", "markdown", "html"]);
+
+  const result = await call("fetch_page", { url: "https://example.com", raw: true, format: "markdown" });
+  assert.equal(result.isError, true);
+  assert.match(text(result), /format/);
 });
 
 test("download_file rejects unsafe paths before touching the network", async () => {

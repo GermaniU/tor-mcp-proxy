@@ -32,3 +32,42 @@ test("download directory and limits are configurable", () => {
   assert.equal(config.maxDownloadBytes, 2048);
   assert.equal(config.localDnsCheck, true);
 });
+
+test("ControlPort is disabled by default and credentials are optional", () => {
+  assert.equal(loadConfig({}).control, null);
+  assert.equal(loadConfig({ TOR_CONTROL_PORT: "" }).control, null);
+  assert.equal(loadConfig({ TOR_CONTROL_PORT: "   " }).control, null);
+});
+
+test("TOR_CONTROL_PORT accepts `port` and `host:port`, defaulting to 127.0.0.1", () => {
+  assert.deepEqual(loadConfig({ TOR_CONTROL_PORT: "9051" }).control, {
+    host: "127.0.0.1",
+    port: 9051,
+    password: "",
+    cookiePath: ""
+  });
+  assert.deepEqual(loadConfig({ TOR_CONTROL_PORT: "localhost:9151", TOR_CONTROL_PASSWORD: "pw", TOR_CONTROL_COOKIE_PATH: "/run/tor/c" }).control, {
+    host: "localhost",
+    port: 9151,
+    password: "pw",
+    cookiePath: "/run/tor/c"
+  });
+  assert.equal(loadConfig({ TOR_CONTROL_PORT: "127.0.0.5:9051" }).control.host, "127.0.0.5");
+  assert.equal(loadConfig({ TOR_CONTROL_PORT: "[::1]:9051" }).control.host, "::1");
+});
+
+test("a non-loopback ControlPort host is rejected when the config loads", () => {
+  for (const value of ["10.0.0.5:9051", "192.168.1.2:9051", "example.com:9051", "0.0.0.0:9051", "127.0.0.1.evil.com:9051", "[::]:9051", "[2001:db8::1]:9051", "128.0.0.1:9051"]) {
+    assert.throws(() => loadConfig({ TOR_CONTROL_PORT: value, TOR_CONTROL_PASSWORD: "topsecret" }), /loopback/, value);
+  }
+});
+
+test("a malformed TOR_CONTROL_PORT is rejected without echoing credentials", () => {
+  for (const value of ["abc", "0", "70000", "host:", ":9051", "::1:9051", "a:b:9051"]) {
+    assert.throws(() => loadConfig({ TOR_CONTROL_PORT: value, TOR_CONTROL_PASSWORD: "topsecret" }), (error) => {
+      assert.match(error.message, /TOR_CONTROL_PORT/);
+      assert.ok(!error.message.includes("topsecret"));
+      return true;
+    }, value);
+  }
+});

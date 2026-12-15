@@ -26,6 +26,7 @@ info(`Aislamiento:          ${config.rotateIdentity ? "un circuito por llamada" 
 info(`DNS local:            ${config.localDnsCheck ? "ACTIVADO — filtra hostnames a tu resolver" : "desactivado (sin fugas de DNS)"}`);
 info(`Directorio descargas: ${config.downloadDir}`);
 info(`Log de auditoría:     ${config.logPath || "desactivado"}`);
+info(`ControlPort de Tor:   ${config.control ? `${config.control.host}:${config.control.port} (new_identity activa)` : "desactivado (new_identity deshabilitada)"}`);
 
 console.log("\nEntorno");
 if (isPatchedNode()) ok(`Node.js ${process.versions.node}`);
