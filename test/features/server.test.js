@@ -28,8 +28,27 @@ test("all tools are registered", async () => {
     "extract_links",
     "fetch_page",
     "page_metadata",
-    "search_onion"
+    "search_onion",
+    "server_status"
   ]);
+});
+
+const ANNOTATIONS = {
+  fetch_page: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  check_exit_ip: { readOnlyHint: true, openWorldHint: true, idempotentHint: false },
+  search_onion: { readOnlyHint: true, openWorldHint: true, idempotentHint: false },
+  download_file: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  extract_links: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+  page_metadata: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
+  server_status: { readOnlyHint: true, openWorldHint: false, idempotentHint: true }
+};
+
+test("every tool declares honest MCP annotations (tools/list)", async () => {
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, Object.keys(ANNOTATIONS).length);
+  for (const tool of tools) {
+    assert.deepEqual(tool.annotations, ANNOTATIONS[tool.name], `annotations of ${tool.name}`);
+  }
 });
 
 test("fetch_page refuses private destinations before touching the network", async () => {
@@ -65,4 +84,46 @@ test("page_metadata summarises a page", async () => {
   const result = await call("page_metadata", { html: "<title>Hi</title><h1>Head</h1>", url: "https://example.com/" });
   assert.match(text(result), /Title: Hi/);
   assert.match(text(result), /H1 \(1\): Head/);
+});
+
+// check_exit_ip through the real protocol, with a fake web client (no Tor, no
+// network): the SDK validates structuredContent against the outputSchema.
+async function clientWithExitIp(payload) {
+  const web = {
+    run: async (attempt) => (await attempt({})).result,
+    fetch: async () => ({ response: new Response(JSON.stringify(payload), { status: 200 }) }),
+    readText: (response) => response.text()
+  };
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await createServer({ web }).connect(serverTransport);
+  const exitClient = new Client({ name: "test", version: "0.0.0" });
+  await exitClient.connect(clientTransport);
+  return exitClient;
+}
+
+test("check_exit_ip exposes an outputSchema and returns structuredContent", async () => {
+  const exitClient = await clientWithExitIp({ IsTor: true, IP: "185.220.101.20" });
+  try {
+    const { tools } = await exitClient.listTools();
+    const tool = tools.find((candidate) => candidate.name === "check_exit_ip");
+    assert.deepEqual(Object.keys(tool.outputSchema.properties).sort(), ["ip", "is_tor"]);
+
+    const result = await exitClient.callTool({ name: "check_exit_ip", arguments: {} });
+    assert.equal(result.isError, undefined);
+    assert.deepEqual(result.structuredContent, { ip: "185.220.101.20", is_tor: true });
+    assert.equal(text(result), "Exit IP: 185.220.101.20 (Tor confirmed)");
+  } finally {
+    await exitClient.close();
+  }
+});
+
+test("check_exit_ip over the protocol reports isError when not exiting through Tor", async () => {
+  const exitClient = await clientWithExitIp({ IsTor: false, IP: "198.51.100.9" });
+  try {
+    const result = await exitClient.callTool({ name: "check_exit_ip", arguments: {} });
+    assert.equal(result.isError, true);
+    assert.match(text(result), /NOT exiting through Tor/);
+  } finally {
+    await exitClient.close();
+  }
 });

@@ -57,11 +57,14 @@ The output is in Spanish.
 | Tool | Network | What it does |
 |---|---|---|
 | `fetch_page` | Tor | Fetches an HTTP(S) or `.onion` page and returns its text or raw HTML. Supports GET, POST, PUT and PATCH, and sessions via `session_id` (same circuit and cookies). |
-| `check_exit_ip` | Tor | Shows the IP that sites see, which is the exit node's IP. |
+| `check_exit_ip` | Tor | Shows the IP that sites see (the exit node's IP) and **confirms it is a Tor exit** via check.torproject.org. If traffic is not exiting through Tor, it returns an error. |
 | `search_onion` | Tor | Searches DuckDuckGo through its `.onion` service, so the search never leaves Tor. |
 | `download_file` | Tor | Saves a document, image or archive into the download directory. Never overwrites a file. |
 | `extract_links` | — | Lists the links in some HTML. By default it returns only `.onion` links. |
 | `page_metadata` | — | Summarises some HTML: title, headings, links, forms and meta tags. |
+| `server_status` | — | Reports the effective configuration (no credentials or paths), active sessions and whether Tor's SOCKS port is reachable. Makes no HTTP request. |
+
+Every tool declares [MCP annotations](docs/CLIENTS.md#anotaciones-mcp) (`readOnlyHint`, `destructiveHint`, …) so your client can decide what to auto-approve.
 
 Each tool's parameters and usage examples are in [`docs/CLIENTS.md`](docs/CLIENTS.md#referencia-de-tools). That page is written in Spanish, but the tables are easy to follow.
 
@@ -125,7 +128,8 @@ npm run smoke
 ```
 
 This command starts the server over stdio, the way an MCP client would, and runs these tools against the live network:
-- `check_exit_ip`
+- `check_exit_ip` (with Tor confirmation)
+- `server_status`
 - `fetch_page` on check.torproject.org and on DuckDuckGo's `.onion` site
 - `search_onion`
 

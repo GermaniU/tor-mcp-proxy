@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { createServer as createNetServer } from "node:net";
 import test from "node:test";
 import { RequestValidationError } from "../../lib/shared/errors.js";
 import { failure, success } from "../../lib/shared/mcp/results.js";
-import { buildProxyUrl, Circuit, createCircuitFactory, isBlockedStatus, withRetries } from "../../lib/shared/net/tor.js";
+import { buildProxyUrl, Circuit, createCircuitFactory, isBlockedStatus, probeSocks, withRetries } from "../../lib/shared/net/tor.js";
 
 const newCircuit = createCircuitFactory({ socksUrl: "socks5://127.0.0.1:9050", rotateIdentity: true });
 const fast = { newCircuit, maxRetries: 2, backoffMs: 0 };
@@ -87,4 +89,25 @@ test("session mode keeps the circuit and does not retry blocked statuses", async
   assert.ok(seen.every((used) => used === circuit));
   assert.match(network.content[0].text, /on the session's circuit/);
   await circuit.close();
+});
+
+test("probeSocks reports whether something listens on the SOCKS port (local TCP only)", async () => {
+  const listener = createNetServer();
+  await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
+  const { port } = listener.address();
+  assert.equal(await probeSocks({ host: "127.0.0.1", port }), true);
+
+  await new Promise((resolve) => listener.close(resolve));
+  assert.equal(await probeSocks({ host: "127.0.0.1", port }), false);
+});
+
+test("probeSocks gives up after the timeout, clamped to 3 seconds", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let destroyed = false;
+  const neverConnects = () => Object.assign(new EventEmitter(), { destroy: () => (destroyed = true) });
+
+  const probe = probeSocks({ host: "127.0.0.1", port: 9, timeoutMs: 60_000, connect: neverConnects });
+  t.mock.timers.tick(3_000);
+  assert.equal(await probe, false);
+  assert.equal(destroyed, true);
 });

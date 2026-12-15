@@ -11,12 +11,18 @@ Todos los cambios relevantes de este proyecto se documentan aquí. El formato se
 - Dependencias transitivas corregidas en el lockfile: `body-parser` 2.4.0 (GHSA-27r3-jxmh-p828), `fast-uri` 3.1.9 y `qs` 6.16.1. `undici` sube a `^8.12.3` (GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472, GHSA-xjj6-f33q-929c). Los overrides de `proxy-addr` e `ip-address` y su condición de retiro están en `SECURITY.md`.
 - Auditoría de dependencias en verde (`npm audit --omit=dev --audit-level=high`): se refrescan en el lockfile tres dependencias transitivas de `@modelcontextprotocol/sdk`, sin cambiar `package.json` ni añadir overrides. `cross-spawn` 7.0.6 → 7.1.2 (crítico; corregido en 7.1.1; GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f), `hono` 4.13.12 → 4.13.26 (corregido en 4.13.16; GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v, GHSA-4m76-xfj5-7975, GHSA-h7mg-cq63-vhpq, GHSA-3gg2-335m-rxc6) y `@hono/node-server` 2.1.1 → 2.1.11 (corregido en 2.1.6; GHSA-rmxm-3fg6-px4f, GHSA-jpvv-r467-5p4w, GHSA-qv5m-9pm6-hqp3).
 
+### Changed
+- `check_exit_ip` consulta `https://check.torproject.org/api/ip` (antes api.ipify.org) y confirma que la salida es Tor: `Exit IP: x.x.x.x (Tor confirmed)`. Si `IsTor` es `false`, devuelve `isError: true` (fail-closed). No compara con la IP real, así que no hay tráfico fuera de Tor. `npm run smoke` verifica ambas tools.
+
 ### Documentación y estructura alineadas con mcp-memory
 - El README principal está ahora en español, con espejo en inglés en `README.en.md`.
 - Nuevos `docs/INSTALL.md` (instalación por sistema operativo y todas las variables) y `docs/CLIENTS.md` (configuración por cliente y referencia de las tools).
 - `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md` y `CLAUDE.md` están ahora en español.
 
 ### Added
+- Anotaciones MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) en las 7 tools. `fetch_page` es `destructiveHint: true` porque acepta POST/PUT/PATCH. Tabla en `docs/CLIENTS.md#anotaciones-mcp`.
+- Nueva tool `server_status`: configuración efectiva saneada (SOCKS sin credenciales, límites, sesiones activas y si el log de auditoría está activo, sin su ruta) y sonda TCP local al SOCKS (≤ 3 s). No hace peticiones HTTP.
+- `structuredContent` y `outputSchema` en `check_exit_ip` y `server_status`; el texto se mantiene para clientes sin soporte.
 - `npm run doctor`: diagnóstico del entorno. Verifica Node.js, el directorio de descargas, que Tor escuche, que el tráfico salga realmente por Tor y que cada llamada use un circuito distinto.
 - `npm run smoke`: prueba de punta a punta contra Tor real, con el servidor arrancado por stdio.
 - `npm run lint` con ESLint, que se ejecuta en la CI como job previo a los tests.

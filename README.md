@@ -55,11 +55,14 @@ npm run doctor
 | Tool | Red | Para qué |
 |---|---|---|
 | `fetch_page` | Tor | Descarga una página (HTTP(S) o `.onion`) y devuelve su texto o el HTML crudo. Acepta GET, POST, PUT y PATCH, y sesiones con `session_id` (mismo circuito y cookies). |
-| `check_exit_ip` | Tor | Muestra la IP que ven los sitios, es decir, la del nodo de salida. |
+| `check_exit_ip` | Tor | Muestra la IP que ven los sitios (la del nodo de salida) y **confirma que es de Tor** con check.torproject.org. Si el tráfico no sale por Tor, devuelve un error. |
 | `search_onion` | Tor | Busca en DuckDuckGo a través de su servicio `.onion`, sin salir de Tor. |
 | `download_file` | Tor | Guarda un documento, imagen o archivo comprimido en el directorio de descargas. Nunca sobrescribe archivos. |
 | `extract_links` | — | Lista los enlaces de un HTML; por defecto, solo los `.onion`. |
 | `page_metadata` | — | Resume un HTML: título, encabezados, enlaces, formularios y metadatos. |
+| `server_status` | — | Informa la configuración efectiva (sin credenciales ni rutas), las sesiones activas y si el SOCKS de Tor es alcanzable. No hace peticiones HTTP. |
+
+Todas las tools declaran [anotaciones MCP](docs/CLIENTS.md#anotaciones-mcp) (`readOnlyHint`, `destructiveHint`, …) para que tu cliente pueda decidir qué aprobar sin preguntar.
 
 Los parámetros y ejemplos de uso de cada tool están en [`docs/CLIENTS.md`](docs/CLIENTS.md#referencia-de-tools).
 
@@ -123,7 +126,8 @@ npm run smoke
 ```
 
 Este comando arranca el servidor por stdio, como lo haría un cliente MCP, y prueba las tools contra la red real:
-- `check_exit_ip`;
+- `check_exit_ip` (con confirmación de Tor);
+- `server_status`;
 - `fetch_page` sobre check.torproject.org y sobre el `.onion` de DuckDuckGo;
 - `search_onion`.
 
