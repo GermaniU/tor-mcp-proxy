@@ -102,18 +102,30 @@ Cualquier cliente que pueda lanzar un servidor MCP por stdio funciona. Solo nece
 
 ### `fetch_page`
 
-Descarga una página por Tor y devuelve su texto limpio, o el HTML crudo.
+Descarga una página por Tor y devuelve su texto limpio, el contenido principal en Markdown o el HTML crudo.
 
 | Parámetro | Tipo | Default | Descripción |
 |---|---|---|---|
 | `url` | string | — | URL HTTP(S) o `.onion`. |
-| `raw` | boolean | `false` | Devuelve el HTML crudo en lugar del texto extraído. |
+| `format` | `text` \| `markdown` \| `html` | `text` | Formato de salida. `text` es el texto plano de siempre; `markdown` devuelve el contenido principal con estructura (ver abajo); `html` devuelve el HTML crudo. |
+| `raw` | boolean | `false` | Alias de `format: "html"`. Combinar `raw: true` con `format: "text"` o `"markdown"` es un error de validación. |
 | `method` | `GET` \| `POST` \| `PUT` \| `PATCH` | `GET` | Método HTTP. |
 | `body` | string | — | Cuerpo de la petición. Es obligatorio si el método no es GET y no se permite con GET. |
 | `content_type` | string | — | Obligatorio si el método no es GET. Valores admitidos: `application/x-www-form-urlencoded`, `application/json`, `text/plain` y `multipart/form-data`. |
 | `session_id` | string | — | Reutiliza el mismo circuito y las mismas cookies entre llamadas. |
 
 - Rechaza las respuestas binarias (imágenes, PDFs, …). Para esos casos usa `download_file`.
+- **`format: "markdown"`** (ahorra tokens y conserva la estructura):
+  - Usa el elemento `main`; si no existe, todos los `article` de primer nivel; si no, `body`. Si el elegido queda vacío, pasa al siguiente.
+  - Descarta `script`, `style`, `noscript`, `nav`, `header`, `footer`, `aside`, `form` y `svg`. Ojo: un `<header>` dentro de un `article` también se descarta, así que un título que viva ahí no aparece.
+  - Convierte `h1`–`h6` a `#`, listas a `-` / `1.` con sangría anidada, `pre/code` a bloques con backticks (con el lenguaje si hay `class="language-x"`), `strong`/`em` a `**`/`_`, `blockquote` a `>`, tablas simples a tablas GFM, `img` con `alt` a `![alt](url)` y los enlaces a `[texto](url absoluta)`.
+  - Los enlaces e imágenes relativos se resuelven contra la **URL final** (tras las redirecciones), no contra la pedida. `javascript:`, `data:`, los hrefs vacíos y los que son solo `#fragmento` salen como texto plano.
+  - Solo convierte HTML: si la respuesta es JSON, texto plano u otro tipo textual, la devuelve tal cual.
+  - Respeta los mismos límites que el resto de formatos: `TOR_MAX_RESPONSE_BYTES` para la descarga y 60 000 caracteres de salida. Funciona igual con `session_id` y con `.onion`.
+
+  ```json
+  { "url": "https://example.com/docs/intro", "format": "markdown" }
+  ```
 - Sigue las redirecciones como un navegador: un POST pasa a ser GET con 301, 302 y 303. Vuelve a validar cada salto y **bloquea cualquier salto de `.onion` a clearnet**.
 - **Sesiones:**
   - Cada `session_id` tiene su propio circuito y su propio jar de cookies, separadas por dominio.

@@ -65,6 +65,16 @@ test("fetch_page reports schema errors clearly", async () => {
   assert.match(text(result), /body/);
 });
 
+test("fetch_page advertises format in its input schema and rejects raw with a conflicting format", async () => {
+  const { tools } = await client.listTools();
+  const fetchPage = tools.find((tool) => tool.name === "fetch_page");
+  assert.deepEqual(fetchPage.inputSchema.properties.format.enum, ["text", "markdown", "html"]);
+
+  const result = await call("fetch_page", { url: "https://example.com", raw: true, format: "markdown" });
+  assert.equal(result.isError, true);
+  assert.match(text(result), /format/);
+});
+
 test("download_file rejects unsafe paths before touching the network", async () => {
   const result = await call("download_file", { url: "https://example.com/a.pdf", output_path: "../../.bashrc" });
   assert.equal(result.isError, true);
