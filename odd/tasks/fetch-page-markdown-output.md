@@ -40,7 +40,7 @@ Por defecto sigue siendo `text`, sin dependencias nuevas (reutiliza el parser de
 ```bash
 export PATH=$HOME/.nvm/versions/node/v24.22.1/bin:$PATH
 npm test && npm run lint && npm run check
-python3 ~/.hermes/skills/software-development/odd-protocol/scripts/odd_check.py gate --repo . --mode branch --base feat/control-port-new-identity --kind feature --task odd/tasks/fetch-page-markdown-output.md
+odd_check.py gate --repo . --mode branch --base feat/control-port-new-identity --kind feature --task odd/tasks/fetch-page-markdown-output.md
 ```
 
 ## Evidencia de implementación

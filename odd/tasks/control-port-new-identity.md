@@ -50,7 +50,7 @@ Desactivada por defecto; solo ControlPort en loopback; sin dependencias nuevas (
 ```bash
 export PATH=$HOME/.nvm/versions/node/v24.22.1/bin:$PATH
 npm test && npm run lint && npm run check
-python3 ~/.hermes/skills/software-development/odd-protocol/scripts/odd_check.py gate --repo . --mode branch --base feat/tool-annotations-status --kind feature --task odd/tasks/control-port-new-identity.md
+odd_check.py gate --repo . --mode branch --base feat/tool-annotations-status --kind feature --task odd/tasks/control-port-new-identity.md
 ```
 
 ## Notas de Evidencia

@@ -55,11 +55,10 @@ Sin tráfico fuera de Tor, sin nuevas dependencias y sin variables `TOR_*` nueva
 - odd/tasks/tool-annotations-and-status.md
 - odd/tasks/control-port-new-identity.md
 - odd/tasks/fetch-page-markdown-output.md
-- odd/backlog/analisis-competencia-2026-12.md
 
 ## Evidencia de Pruebas
 ```bash
 export PATH=$HOME/.nvm/versions/node/v24.22.1/bin:$PATH
 npm test && npm run lint && npm run check
-python3 ~/.hermes/skills/software-development/odd-protocol/scripts/odd_check.py gate --repo . --mode branch --base origin/main --kind feature --task odd/tasks/tool-annotations-and-status.md
+odd_check.py gate --repo . --mode branch --base origin/main --kind feature --task odd/tasks/tool-annotations-and-status.md
 ```
